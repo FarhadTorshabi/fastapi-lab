@@ -1,46 +1,34 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from database import get_db
 from models import ProductDB
-from schemas import Product, ProductPatch, ProductDBResponse
+from schemas import Product, ProductDBResponse, ProductPatch
 
 router = APIRouter()
 
 @router.get("/db-products", response_model=list[ProductDBResponse])
-async def db_products(db: Session = Depends(get_db)):
+def db_products(db: Session = Depends(get_db)):
     results = db.execute(select(ProductDB))
     products = results.scalars().all()
-    product_list = list()
-    for product in products:
-        prod = dict()
-        prod["id"] = product.id
-        prod["name"] = product.name
-        prod["price"] = product.price
-        prod["secret"] = "ABC123"
-        product_list.append(prod)
 
-    return product_list
+    return products
 
 @router.get("/db-products/{product_id}", response_model=ProductDBResponse)
-async def get_db_product(product_id: int, db: Session = Depends(get_db)):
+def get_db_product(product_id: int, db: Session = Depends(get_db)):
     result = db.execute(select(ProductDB).where(ProductDB.id == product_id))
     product = result.scalar_one_or_none()
 
     if product:
-        return {
-            "id": product.id,
-            "name": product.name,
-            "price": product.price
-        }
+        return product
     raise HTTPException(
         status_code=404,
         detail="Product not found"
     )
 
 @router.post("/db-products", status_code=201, response_model=ProductDBResponse)
-async def create_db_product(product: Product, db: Session = Depends(get_db)):
+def create_db_product(product: Product, db: Session = Depends(get_db)):
 
     db_product = ProductDB(
         name=product.name,
@@ -52,7 +40,7 @@ async def create_db_product(product: Product, db: Session = Depends(get_db)):
     return db_product
 
 @router.put("/db-products/{product_id}", response_model=ProductDBResponse)
-async def update_db_product(product_id: int, product: Product, db: Session = Depends(get_db)):
+def update_db_product(product_id: int, product: Product, db: Session = Depends(get_db)):
 
     result=db.execute(select(ProductDB).where(ProductDB.id == product_id))
     db_product = result.scalar_one_or_none()
@@ -71,7 +59,7 @@ async def update_db_product(product_id: int, product: Product, db: Session = Dep
     return db_product
 
 @router.delete("/db-products/{product_id}")
-async def delete_db_product(product_id: int, db: Session = Depends(get_db)):
+def delete_db_product(product_id: int, db: Session = Depends(get_db)):
 
     result = db.execute(select(ProductDB).where(ProductDB.id == product_id))
     db_product = result.scalar_one_or_none()
@@ -88,3 +76,40 @@ async def delete_db_product(product_id: int, db: Session = Depends(get_db)):
     return{
         "message": f"Product with product id {product_id} deleted successfully."
     }
+
+@router.patch("/db-products/{product_id}", response_model=ProductDBResponse)
+def patch_update_db_product(product_id: int, product: ProductPatch, db: Session = Depends(get_db)):
+
+    result = db.execute(select(ProductDB).where(ProductDB.id == product_id))
+    db_product = result.scalar_one_or_none()
+
+    if db_product is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    updates = product.model_dump(exclude_unset=True)
+
+    if not updates:
+        raise HTTPException(
+            status_code=422,
+            detail="At least one field must be provided"
+        )
+
+    if any(value is None for value in updates.values()):
+        raise HTTPException(
+            status_code=422,
+            detail="Fields cannot be null"
+        )
+
+    for field, value in updates.items():
+        setattr(db_product, field, value)
+
+    try:
+        db.commit()
+        db.refresh(db_product)
+    except Exception:
+        db.rollback()
+        raise
+    return db_product

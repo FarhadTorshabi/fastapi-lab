@@ -1,14 +1,20 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class Product(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=100)
     price: float = Field(gt=0)
 
 class ProductPatch(BaseModel):
-    name: str | None = None
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
     price: float | None = Field(default=None, gt=0)
 
 class ProductDBResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
     price: float
