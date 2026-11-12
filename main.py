@@ -2,11 +2,12 @@ from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
+from routers.categories import router as categories_router
 from routers.products import router as products_router
-
 
 app = FastAPI()
 app.include_router(products_router)
+app.include_router(categories_router)
 
 @app.get("/")
 def root():

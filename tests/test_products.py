@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from database import get_db
 from main import app
-from models import Base, ProductDB
+from models import Base, CategoryDB, ProductDB
 
 SQLALCHEMY_DATABASE_URL = "sqlite://"
 
@@ -26,10 +26,15 @@ def client():
     
     db = TestingSessionLocal()
     try:
-        product = ProductDB(name="Laptop", price=1200.0)
+        category = CategoryDB(name="Electronics")
+        db.add(category)
+        db.flush()
+
+        product = ProductDB(name="Laptop", price=1200.0, category=category)
         db.add(product)
         db.commit()
         product_id = product.id
+        category_id = category.id
     finally:
         db.close()
 
@@ -48,6 +53,7 @@ def client():
         # 4. Create TestClient and yield it to send HTTP requests to our application
         with TestClient(app) as test_client:
             test_client.product_id = product_id
+            test_client.category_id = category_id
             #. 5 Pytest gives the client to the test function
             yield test_client
     finally:
@@ -121,7 +127,7 @@ def test_invalid_product_id(client):
     assert response.json()["detail"][0]["loc"] == ["path", "product_id"]
 
 def test_create_product(client):
-    response: Response = client.post("/db-products", json={"name": "Keyboard", "price": 75.0})
+    response: Response = client.post("/db-products", json={"name": "Keyboard", "price": 75.0, "category_id": 1})
 
     assert response.status_code == 201
     assert response.json()["id"] is not None
@@ -129,14 +135,14 @@ def test_create_product(client):
     assert response.json()["price"] == 75.0
 
 def test_create_product_invalid_price(client):
-    response = client.post("/db-products", json={"name": "Keyboard", "price": "expensive"})
+    response = client.post("/db-products", json={"name": "Keyboard", "price": "expensive", "category_id": 1})
 
     assert response.status_code == 422
 
 def test_update_product(client):
     response = client.put(
         f"/db-products/{client.product_id}",
-        json={"name": "Gaming Laptop", "price": 1500.0}
+        json={"name": "Gaming Laptop", "price": 1500.0, "category_id": 1}
     )
 
     assert response.status_code == 200
@@ -146,7 +152,7 @@ def test_update_product(client):
 def test_update_product_not_found(client):
     response = client.put(
         "/db-products/999",
-        json={"name": "Gaming Laptop", "price": 1500.0}
+        json={"name": "Gaming Laptop", "price": 1500.0, "category_id": 1}
     )
 
     assert response.status_code == 404
@@ -161,3 +167,34 @@ def test_delete_product(client):
     # Confirm the product no longer exists
     get_response = client.get(f"/db-products/{client.product_id}")
     assert get_response.status_code == 404
+
+def test_create_category(client):
+    response = client.post("/categories/", json={"name": "Books"})
+
+    assert response.status_code == 201
+    assert response.json()["name"] == "Books"
+
+def test_read_categories(client):
+    response = client.get("/categories/")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["name"] == "Electronics"
+
+def test_category_not_found(client):
+    response = client.get("/categories/999")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"
+
+def test_update_category(client):
+    response = client.put(f"/categories/{client.category_id}", json={"name":"Digitals"})
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Digitals"
+
+def test_update_category_not_found(client):
+    response = client.put("categories/99", json={"name": "Digitals"})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"

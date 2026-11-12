@@ -32,7 +32,8 @@ def create_db_product(product: Product, db: Session = Depends(get_db)):
 
     db_product = ProductDB(
         name=product.name,
-        price=product.price
+        price=product.price,
+        category_id=product.category_id
     )
     db.add(db_product)
     db.commit()
@@ -53,9 +54,11 @@ def update_db_product(product_id: int, product: Product, db: Session = Depends(g
 
     db_product.name = product.name
     db_product.price = product.price
+    db_product.category_id = product.category_id
 
     db.commit()
-
+    db.refresh(db_product)
+    
     return db_product
 
 @router.delete("/db-products/{product_id}")
@@ -112,4 +115,5 @@ def patch_update_db_product(product_id: int, product: ProductPatch, db: Session 
     except Exception:
         db.rollback()
         raise
+    
     return db_product
