@@ -65,6 +65,18 @@ def update_db_product(product_id: int, product: Product, db: Session = Depends(g
             detail="Product not found"
         )
 
+    result = db.execute(
+        select(CategoryDB).where(CategoryDB.id == product.category_id)
+    )
+
+    db_category = result.scalar_one_or_none()
+
+    if db_category is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Category not found"
+        )
+
     db_product.name = product.name
     db_product.price = product.price
     db_product.category_id = product.category_id
@@ -118,6 +130,19 @@ def patch_update_db_product(product_id: int, product: ProductPatch, db: Session 
             status_code=422,
             detail="Fields cannot be null"
         )
+
+    if "category_id" in updates:
+        result = db.execute(
+            select(CategoryDB).where(CategoryDB.id == updates["category_id"])
+        )
+
+        db_category = result.scalar_one_or_none()
+
+        if db_category is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Category not found"
+            )
 
     for field, value in updates.items():
         setattr(db_product, field, value)

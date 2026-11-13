@@ -228,3 +228,50 @@ def test_create_product_invalid_category(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Category not found"
+
+def test_update_product_invalid_category(client):
+    response = client.put("/db-products/1", json={"name": "Laptop", "price": 1200, "category_id": 99})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"
+
+def test_patch_product_valid_category(client):
+    response = client.post(
+        "/categories/",
+        json={"name": "New Category"}
+    )
+    category_id = response.json()["id"]
+
+    response = client.patch("/db-products/1", json={"category_id": 2})
+
+    assert response.status_code == 200
+    assert response.json()["category_id"] == category_id
+
+def test_patch_product_invalid_category(client):
+
+    response = client.patch("/db-products/1", json={"category_id": 999})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"
+
+    check_response = client.get("/db-products/1")
+
+    assert check_response.json()["category_id"] == client.category_id
+
+def test_patch_product_null_category(client):
+
+    response = client.patch("/db-products/1", json={"category_id": None})
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Fields cannot be null"
+
+    check_response = client.get("/db-products/1")
+
+    assert check_response.json()["category_id"] == client.category_id
+
+def test_patch_product_without_category(client):
+
+    response = client.patch("/db-products/1", json={"name": "Updated Laptop"})
+
+    assert response.status_code == 200
+    assert response.json()["category_id"] == client.category_id

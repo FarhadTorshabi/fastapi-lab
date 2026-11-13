@@ -73,7 +73,7 @@ def dependency_test_3(username: dict = Depends(my_dependency_3)):
 def dependency_admin_test(username: dict = Depends(my_dependency_3)):
     if username["username"] == "admin":
         return {
-            "message": f"Welcome admin"
+            "message": "Welcome admin"
         }
 
     raise HTTPException(status_code=403, detail="Forbidden")

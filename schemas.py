@@ -23,6 +23,7 @@ class ProductPatch(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=100)
     price: float | None = Field(default=None, gt=0)
+    category_id: int | None = Field(default=None, gt=0)
 
 class ProductDBResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
