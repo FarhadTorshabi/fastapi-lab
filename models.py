@@ -12,7 +12,7 @@ class ProductDB(Base):
     name: Mapped[str] = mapped_column(String(100))
     price: Mapped[float] = mapped_column(Float)
 
-    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"))
 
     category: Mapped["CategoryDB"] = relationship(back_populates="products")
 

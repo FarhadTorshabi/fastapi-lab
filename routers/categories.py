@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -54,3 +55,27 @@ def update_category(category_id: int, category: CategoryCreate, db: Session = De
     db.refresh(db_category)
     
     return db_category
+
+@router.delete("/{category_id}")
+def delete_category(category_id: int, db: Session = Depends(get_db)):
+
+    result = db.execute(select(CategoryDB).where(CategoryDB.id == category_id))
+    db_category = result.scalar_one_or_none()
+
+    if db_category is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Category not found"
+        )
+
+    try:
+        db.delete(db_category)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot delete category because it has products."
+        )
+
+    return {"message": f"Category {category_id} deleted successfully."}

@@ -198,3 +198,28 @@ def test_update_category_not_found(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Category not found"
+
+def test_delete_category_with_products(client):
+    response = client.delete(f"/categories/{client.category_id}")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Cannot delete category because it has products."
+
+def test_delete_category_without_products(client):
+    response = client.post(
+        "/categories/",
+        json={"name": "Empty Category"}
+    )
+    category_id = response.json()["id"]
+
+    response = client.delete(f"/categories/{category_id}")
+
+    assert response.status_code == 200
+    assert response.json()["message"] == f"Category {category_id} deleted successfully."
+
+def test_delete_category_not_found(client):
+    response = client.delete("/categories/99")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"
+
