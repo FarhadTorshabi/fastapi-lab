@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import ProductDB
+from models import CategoryDB, ProductDB
 from schemas import Product, ProductDBResponse, ProductPatch
 
 router = APIRouter()
@@ -30,6 +30,18 @@ def get_db_product(product_id: int, db: Session = Depends(get_db)):
 @router.post("/db-products", status_code=201, response_model=ProductDBResponse)
 def create_db_product(product: Product, db: Session = Depends(get_db)):
 
+    result = db.execute(
+        select(CategoryDB).where(CategoryDB.id == product.category_id)
+    )
+
+    db_category = result.scalar_one_or_none()
+
+    if db_category is None:
+        raise HTTPException(
+            status_code = 404,
+            detail="Category not found"
+        )
+
     db_product = ProductDB(
         name=product.name,
         price=product.price,
@@ -37,6 +49,7 @@ def create_db_product(product: Product, db: Session = Depends(get_db)):
     )
     db.add(db_product)
     db.commit()
+    db.refresh(db_product)
 
     return db_product
 

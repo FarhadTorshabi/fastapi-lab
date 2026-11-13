@@ -223,3 +223,8 @@ def test_delete_category_not_found(client):
     assert response.status_code == 404
     assert response.json()["detail"] == "Category not found"
 
+def test_create_product_invalid_category(client):
+    response = client.post("/db-products", json={"name": "Laptop", "price": 1200, "category_id": 99})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"
