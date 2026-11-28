@@ -2,12 +2,15 @@ from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
+from routers import auth, users
 from routers.categories import router as categories_router
 from routers.products import router as products_router
 
 app = FastAPI()
 app.include_router(products_router)
 app.include_router(categories_router)
+app.include_router(users.router, prefix="/users", tags=["Users"])
+app.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 
 @app.get("/")
 def root():

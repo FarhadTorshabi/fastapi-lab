@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
 from models import CategoryDB, ProductDB
@@ -10,7 +10,7 @@ router = APIRouter()
 
 @router.get("/db-products", response_model=list[ProductDBResponse])
 def db_products(db: Session = Depends(get_db)):
-    results = db.execute(select(ProductDB))
+    results = db.execute(select(ProductDB).options(joinedload(ProductDB.category)))
     products = results.scalars().all()
 
     return products

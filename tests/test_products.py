@@ -1,23 +1,13 @@
 import pytest
+from conftest import TestingSessionLocal, test_engine
 from fastapi.testclient import TestClient
 from httpx import Response
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from database import get_db
 from main import app
 from models import Base, CategoryDB, ProductDB
 
 SQLALCHEMY_DATABASE_URL = "sqlite://"
-
-test_engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool
-)
-
-TestingSessionLocal = sessionmaker(bind=test_engine)
 
 @pytest.fixture
 def client():
@@ -80,25 +70,7 @@ def test_read_products(client):
 
     assert products[0]["name"] == "Laptop"
     assert products[0]["price"] == 1200.0
-    
-@pytest.fixture
-def empty_client():
-    Base.metadata.create_all(bind=test_engine)
 
-    def override_get_db():
-        db = TestingSessionLocal()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    try:
-        with TestClient(app) as test_client:
-            yield test_client
-    finally:
-        app.dependency_overrides.clear()
-        Base.metadata.drop_all(bind=test_engine)
 
 def test_read_products_empty(empty_client):
     response: Response = empty_client.get("/db-products")
