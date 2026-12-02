@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CategoryCreate(BaseModel):
@@ -15,6 +15,17 @@ class Product(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     price: float = Field(gt=0)
     category_id: int
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def clean_name(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+
+            if not value:
+                raise ValueError("Product name cannot be blank")
+
+        return value
 
 class ProductPatch(BaseModel):
     model_config = ConfigDict(
@@ -49,4 +60,7 @@ class UserResponse(BaseModel):
 class UserLogin(BaseModel):
     username: str
     password: str
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
 

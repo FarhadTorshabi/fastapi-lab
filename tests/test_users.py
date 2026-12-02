@@ -97,6 +97,16 @@ def test_login_successful(empty_client):
         }
     )
 
+    token  = response.json()["access_token"]
+
+    raw_payload = jwt.decode(
+        token,
+        SECRET_KEY,
+        algorithms=[ALGORITHM]
+    )
+
+    print(raw_payload)
+
     payload = decode_access_token(response.json()["access_token"])
 
     assert response.status_code == 200

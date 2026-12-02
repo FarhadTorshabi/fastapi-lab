@@ -2,6 +2,8 @@ import pytest
 from conftest import TestingSessionLocal, test_engine
 from fastapi.testclient import TestClient
 from httpx import Response
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from database import get_db
 from main import app
@@ -83,7 +85,8 @@ def test_product_not_found(client):
     response = client.get("/db-products/99")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Product not found"
+    #assert response.json()["detail"] == "Product not found"
+    assert response.json()["error"] == "Product with ID 99 was not found"
 
 def test_product_inserted(client):
     response: Response = client.get(f"/db-products/{client.product_id}")
@@ -247,3 +250,20 @@ def test_patch_product_without_category(client):
 
     assert response.status_code == 200
     assert response.json()["category_id"] == client.category_id
+
+def test_category_products_relationship(client):
+    db = TestingSessionLocal()
+
+    try:
+        
+        categories = db.execute(
+            select(CategoryDB).options(
+                selectinload(CategoryDB.products)
+            )
+        ).scalars().all()
+
+        assert categories[0].products[0].name == "Laptop"
+
+    finally:
+        db.close()
+

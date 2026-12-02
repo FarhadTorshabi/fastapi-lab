@@ -24,6 +24,8 @@ class CategoryDB(Base):
 
     products: Mapped[list["ProductDB"]] = relationship(back_populates="category")
 
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
 class UserDB(Base):
     __tablename__ = "users"
 

@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
-from dependencies import get_current_user
-from dependencies import get_current_admin
+from dependencies import get_current_admin, get_current_user
 from models import UserDB
 from schemas import UserCreate, UserResponse
 from security import hash_password
@@ -34,10 +34,17 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)):
 		email=user.email,
 		hashed_password=hashed_password
 	)
-	
-	db.add(new_user)
-	db.commit()
-	db.refresh(new_user)
+	try:
+		db.add(new_user)
+		db.commit()
+		db.refresh(new_user)
+
+	except IntegrityError:
+		db.rollback()
+		raise HTTPException(
+			status_code=409,
+			detail="Username or email already exists"
+		)
 
 	return new_user
 

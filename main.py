@@ -1,7 +1,9 @@
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from database import get_db
+from exceptions import ProductNotFoundError
 from routers import auth, users
 from routers.categories import router as categories_router
 from routers.products import router as products_router
@@ -135,4 +137,17 @@ def admin_profile(user: dict = Depends(get_admin_user)):
 def db_test(db: Session = Depends(get_db)):
     return {"message": "Database session received"}
 
+@app.exception_handler(ProductNotFoundError)
+async def product_not_found_handler(
+    request: Request,
+    exc: ProductNotFoundError
+):
+    return JSONResponse(
+        status_code=404,
+        content={"error": str(exc)}
+    )
+
+@app.get("/test-error")
+def test_error():
+    raise ProductNotFoundError("Product with ID 10 was not found")
 

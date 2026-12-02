@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from database import get_db
 from models import CategoryDB, ProductDB
 from schemas import Product, ProductDBResponse, ProductPatch
-
+from exceptions import ProductNotFoundError
 router = APIRouter()
 
 @router.get("/db-products", response_model=list[ProductDBResponse])
@@ -22,10 +22,7 @@ def get_db_product(product_id: int, db: Session = Depends(get_db)):
 
     if product:
         return product
-    raise HTTPException(
-        status_code=404,
-        detail="Product not found"
-    )
+    raise ProductNotFoundError(product_id)
 
 @router.post("/db-products", status_code=201, response_model=ProductDBResponse)
 def create_db_product(product: Product, db: Session = Depends(get_db)):
