@@ -139,20 +139,29 @@ def admin_profile(user: dict = Depends(get_admin_user)):
 def db_test(db: Session = Depends(get_db)):
     return {"message": "Database session received"}
 
+def create_error_response(
+        status_code: int, 
+        message: str, 
+        details: list | None = None
+):
+    error = {
+        "code": status_code,
+        "message": message
+    }
+
+    if details is not None:
+        error["details"] = details
+    return JSONResponse(
+        status_code=status_code,
+        content={"error": error}
+    )
+
 @app.exception_handler(ProductNotFoundError)
 async def product_not_found_handler(
     request: Request,
     exc: ProductNotFoundError
 ):
-    return JSONResponse(
-        status_code=404,
-        content={
-            "error": {
-                "code": 404,
-                "message": str(exc)
-            }
-        }
-    )
+    return create_error_response(404, str(exc))
 
 @app.get("/test-error")
 def test_error():
@@ -163,15 +172,7 @@ async def http_exception_handler(
     request: Request,
     exc: HTTPException
 ):
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={
-            "error": {
-                "code": exc.status_code,
-                "message": exc.detail
-            }
-        }
-    )
+    return create_error_response(exc.status_code, exc.detail)
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(
@@ -179,30 +180,12 @@ async def validation_exception_handler(
     exc: RequestValidationError
 ):
     
-    details = []
-
-    for error in exc.errors():
-        details.append({"field": error["loc"][-1], "message": error["msg"]})
-
-    content = {
-        "error": {
-            "code": 422,
-            "message":"Validation failed",
-            "details": details
+    details = [
+        {
+            "field": error["loc"][-1],
+            "message": error["msg"]
         }
-    }
+        for error in exc.errors()
+    ]
 
-    return JSONResponse(
-        status_code=422,
-        content=content
-    )
-
-    """ return JSONResponse(
-        status_code=422,
-        content=jsonable_encoder({
-            "error": {
-                "code": 422,
-                "message": exc.errors()
-            }
-        })
-    ) """
+    return create_error_response(422, "Validation failed", details)
