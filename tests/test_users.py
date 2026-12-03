@@ -137,7 +137,7 @@ def test_login_invalid_password(empty_client):
     )
 
     assert response.status_code == 401
-    assert response.json()["detail"] == "Invalid username or password."
+    assert response.json()["error"]["message"] == "Invalid username or password."
 
 def test_login_nonexistent_user(empty_client):
     # First, register a user
@@ -160,7 +160,7 @@ def test_login_nonexistent_user(empty_client):
     )
 
     assert response.status_code == 401
-    assert response.json()["detail"] == "Invalid username or password."
+    assert response.json()["error"]["message"] == "Invalid username or password."
 
 def test_authorization_without_header(empty_client):
     

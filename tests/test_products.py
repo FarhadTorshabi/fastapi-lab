@@ -85,8 +85,7 @@ def test_product_not_found(client):
     response = client.get("/db-products/99")
 
     assert response.status_code == 404
-    #assert response.json()["detail"] == "Product not found"
-    assert response.json()["error"] == "Product with ID 99 was not found"
+    assert response.json()["error"]["message"] == "Product with ID 99 was not found"
 
 def test_product_inserted(client):
     response: Response = client.get(f"/db-products/{client.product_id}")
@@ -99,7 +98,7 @@ def test_invalid_product_id(client):
     response: Response = client.get("/db-products/abc")
 
     assert response.status_code == 422
-    assert response.json()["detail"][0]["loc"] == ["path", "product_id"]
+    assert response.json()["error"]["details"][0]["field"] == "product_id"
 
 def test_create_product(client):
     response: Response = client.post("/db-products", json={"name": "Keyboard", "price": 75.0, "category_id": 1})
@@ -131,7 +130,7 @@ def test_update_product_not_found(client):
     )
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Product not found"
+    assert response.json()["error"]["message"] == "Product not found"
 
 def test_delete_product(client):
     response = client.delete(f"/db-products/{client.product_id}")
@@ -160,7 +159,7 @@ def test_category_not_found(client):
     response = client.get("/categories/999")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Category not found"
+    assert response.json()["error"]["message"] == "Category not found"
 
 def test_update_category(client):
     response = client.put(f"/categories/{client.category_id}", json={"name":"Digitals"})
@@ -172,13 +171,13 @@ def test_update_category_not_found(client):
     response = client.put("categories/99", json={"name": "Digitals"})
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Category not found"
+    assert response.json()["error"]["message"] == "Category not found"
 
 def test_delete_category_with_products(client):
     response = client.delete(f"/categories/{client.category_id}")
 
     assert response.status_code == 409
-    assert response.json()["detail"] == "Cannot delete category because it has products."
+    assert response.json()["error"]["message"] == "Cannot delete category because it has products."
 
 def test_delete_category_without_products(client):
     response = client.post(
@@ -196,19 +195,19 @@ def test_delete_category_not_found(client):
     response = client.delete("/categories/99")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Category not found"
+    assert response.json()["error"]["message"] == "Category not found"
 
 def test_create_product_invalid_category(client):
     response = client.post("/db-products", json={"name": "Laptop", "price": 1200, "category_id": 99})
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Category not found"
+    assert response.json()["error"]["message"] == "Category not found"
 
 def test_update_product_invalid_category(client):
     response = client.put("/db-products/1", json={"name": "Laptop", "price": 1200, "category_id": 99})
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Category not found"
+    assert response.json()["error"]["message"] == "Category not found"
 
 def test_patch_product_valid_category(client):
     response = client.post(
@@ -227,7 +226,7 @@ def test_patch_product_invalid_category(client):
     response = client.patch("/db-products/1", json={"category_id": 999})
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Category not found"
+    assert response.json()["error"]["message"] == "Category not found"
 
     check_response = client.get("/db-products/1")
 
@@ -238,7 +237,7 @@ def test_patch_product_null_category(client):
     response = client.patch("/db-products/1", json={"category_id": None})
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "Fields cannot be null"
+    assert response.json()["error"]["message"] == "Fields cannot be null"
 
     check_response = client.get("/db-products/1")
 

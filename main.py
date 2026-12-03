@@ -1,4 +1,6 @@
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -144,10 +146,63 @@ async def product_not_found_handler(
 ):
     return JSONResponse(
         status_code=404,
-        content={"error": str(exc)}
+        content={
+            "error": {
+                "code": 404,
+                "message": str(exc)
+            }
+        }
     )
 
 @app.get("/test-error")
 def test_error():
     raise ProductNotFoundError("Product with ID 10 was not found")
 
+@app.exception_handler(HTTPException)
+async def http_exception_handler(
+    request: Request,
+    exc: HTTPException
+):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": {
+                "code": exc.status_code,
+                "message": exc.detail
+            }
+        }
+    )
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request,
+    exc: RequestValidationError
+):
+    
+    details = []
+
+    for error in exc.errors():
+        details.append({"field": error["loc"][-1], "message": error["msg"]})
+
+    content = {
+        "error": {
+            "code": 422,
+            "message":"Validation failed",
+            "details": details
+        }
+    }
+
+    return JSONResponse(
+        status_code=422,
+        content=content
+    )
+
+    """ return JSONResponse(
+        status_code=422,
+        content=jsonable_encoder({
+            "error": {
+                "code": 422,
+                "message": exc.errors()
+            }
+        })
+    ) """

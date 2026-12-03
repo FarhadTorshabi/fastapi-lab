@@ -22,6 +22,7 @@ def get_db_product(product_id: int, db: Session = Depends(get_db)):
 
     if product:
         return product
+    
     raise ProductNotFoundError(product_id)
 
 @router.post("/db-products", status_code=201, response_model=ProductDBResponse)
